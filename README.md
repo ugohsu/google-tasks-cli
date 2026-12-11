@@ -76,10 +76,15 @@ gtasks add "論文の査読" -l 仕事 -n "メモ" -d 2026-10-20
 gtasks add "3 章を読む" -l 仕事 -p 親のTASK_ID  # サブタスク
 gtasks update TASK_ID -l 仕事 --title "新しい名前" -d 2026-10-21
 gtasks update TASK_ID -l 仕事 --no-due          # 期限を外す
+gtasks move TASK_ID -l 仕事 --to 家             # 別のリストへ移す (サブタスクも一緒に移る)
+gtasks move TASK_ID -l 仕事 --to 家 -p 親のTASK_ID  # 別のリストのタスクのサブタスクにする
+gtasks move TASK_ID -l 仕事 -p 親のTASK_ID      # 同じリストの中でサブタスクにする
 gtasks done TASK_ID -l 仕事
 gtasks undone TASK_ID -l 仕事
 gtasks delete TASK_ID -l 仕事
 ```
+
+`move` は ID・メモ・期限を残したまま移します。`-p` を省くと一番上の階層に移るので、サブタスクを親から外すときは `--to` に同じリストを渡します。
 
 既定では JSON を出します。`-t` (`--text`) を付けると人向けの表示になります。
 

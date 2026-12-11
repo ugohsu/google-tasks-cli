@@ -71,6 +71,9 @@ class FakeGoogle(BaseHTTPRequestHandler):
             if len(parts) == 5 and self.command == "POST":
                 return self._send(200, dict(req["body"], id="NEW", status="needsAction",
                                             etag="x", selfLink="y"))
+            if len(parts) == 7 and parts[6] == "move" and self.command == "POST":
+                return self._send(200, {"id": parts[5], "title": "t", "status": "needsAction",
+                                        "etag": "x"})
             if len(parts) == 6 and self.command == "PATCH":
                 return self._send(200, dict(req["body"], id=parts[5], title="t"))
             if len(parts) == 6 and self.command == "DELETE":
@@ -238,6 +241,28 @@ class GtasksTest(unittest.TestCase):
         out = json.loads(self.run_cli("delete", "T1").stdout)
         self.assertEqual(self.server.requests[-1]["method"], "DELETE")
         self.assertEqual(out, {"ok": True, "deleted": "T1"})
+
+    def test_move(self):
+        self.authorize()
+        out = json.loads(self.run_cli("move", "T1", "-l", "仕事", "--to", "家", "-p", "P1").stdout)
+        post = self.server.requests[-1]
+        self.assertEqual((post["method"], post["path"]), ("POST", "/api/lists/L1/tasks/T1/move"))
+        self.assertEqual(post["query"], {"destinationTasklist": ["L2"], "parent": ["P1"]})
+        self.assertEqual(out, {"id": "T1", "title": "t", "status": "needsAction"})
+
+        # 同じリストの中では destinationTasklist を渡さない
+        self.run_cli("move", "T1", "-l", "仕事", "-p", "P1")
+        self.assertEqual(self.server.requests[-1]["query"], {"parent": ["P1"]})
+        self.run_cli("move", "T1", "-l", "仕事", "--to", "L1")
+        self.assertEqual(self.server.requests[-1]["query"], {})
+
+        # 行き先がなければ API を呼ばずに止める (親から外れるのを防ぐ)
+        self.server.requests.clear()
+        p = self.run_cli("move", "T1", "-l", "仕事", ok=False)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("--to", p.stderr)
+        self.assertEqual(self.server.requests, [])
+        self.assertIn("見つかりません", self.run_cli("move", "T1", "--to", "ない", ok=False).stderr)
 
 
 if __name__ == "__main__":

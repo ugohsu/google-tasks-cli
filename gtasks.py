@@ -360,6 +360,20 @@ def cmd_update(args):
     emit(args, slim(api.call("PATCH", f"/lists/{q(list_id)}/tasks/{q(args.task)}", body=body)))
 
 
+def cmd_move(args):
+    if args.to is None and args.parent is None:
+        raise GtasksError("移す先を指定してください (--to リスト、--parent 親の TASK_ID)。")
+    api = Api()
+    list_id = resolve_list(api, args.list)
+    # destinationTasklist を渡さなければ、同じリストの中の移動になる
+    dest = resolve_list(api, args.to) if args.to is not None else None
+    if dest == list_id:
+        dest = None
+    task = api.call("POST", f"/lists/{q(list_id)}/tasks/{q(args.task)}/move",
+                    params={"destinationTasklist": dest, "parent": args.parent})
+    emit(args, slim(task))
+
+
 def set_status(args, status):
     api = Api()
     list_id = resolve_list(api, args.list)
@@ -426,6 +440,13 @@ def build_parser():
     due.add_argument("-d", "--due", metavar="DATE")
     due.add_argument("--no-due", action="store_true", help="期限を外す")
     s.set_defaults(func=cmd_update)
+
+    s = sub.add_parser("move", parents=[with_list],
+                       help="別のリストや親の下へ移す (--parent を省くと一番上の階層になる)")
+    s.add_argument("task", metavar="TASK_ID")
+    s.add_argument("--to", metavar="LIST", help="移す先のリストの名前か ID (省略時は同じリストの中)")
+    s.add_argument("-p", "--parent", metavar="TASK_ID", help="移す先のリストにあるこのタスクのサブタスクにする")
+    s.set_defaults(func=cmd_move)
 
     for name, func, text in (("done", cmd_done, "完了にする"),
                              ("undone", cmd_undone, "未完了に戻す"),
