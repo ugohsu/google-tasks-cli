@@ -106,7 +106,7 @@ ln -s "$PWD/claude-skill/google-tasks" ~/.claude/skills/google-tasks
 
 ## テスト
 
-Google の代わりにローカルの偽サーバを立てて試します。ネットワークにはつなぎません。
+Google の代わりにローカルのモックサーバを立てて試します。ネットワークにはつなぎません。
 
 ```sh
 python3 -m unittest discover -s tests

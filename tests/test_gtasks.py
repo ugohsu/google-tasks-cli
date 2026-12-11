@@ -1,4 +1,4 @@
-"""gtasks.py のテスト。Google の代わりにローカルの偽サーバを立て、gtasks.py を別プロセスで動かす。
+"""gtasks.py のテスト。Google の代わりにローカルのモックサーバを立て、gtasks.py を別プロセスで動かす。
 
     python3 -m unittest discover -s tests
 """
@@ -19,7 +19,7 @@ from pathlib import Path
 SCRIPT = Path(__file__).resolve().parent.parent / "gtasks.py"
 
 
-class FakeGoogle(BaseHTTPRequestHandler):
+class MockTasksServer(BaseHTTPRequestHandler):
     """トークン発行と Tasks API の、必要な分だけをまねる。"""
 
     def log_message(self, *args):
@@ -85,7 +85,7 @@ class FakeGoogle(BaseHTTPRequestHandler):
 
 class GtasksTest(unittest.TestCase):
     def setUp(self):
-        self.server = HTTPServer(("127.0.0.1", 0), FakeGoogle)
+        self.server = HTTPServer(("127.0.0.1", 0), MockTasksServer)
         self.server.requests = []
         self.server.tasks = {}
         self.server.token_error = None
